@@ -87,6 +87,32 @@ grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-$name.dtb" "BOOT/$folder/rk3326-r36s-android.dtb"
 done
 
+# The vendor partition ends at 884735s. It is 160M and starts at 557056s. A
+# bigger vendor.img (the Vulkan build, TARGET_GAMECONSOLE_VULKAN) gets 192M
+# from 491520s instead, taken from the end of BOOT, which only holds the
+# kernels and logos. Everything else keeps its place.
+VENDOR_SRC="$OUTDIR/vendor.img"
+VENDOR_RAW="$TMPDIR/vendor.raw.img"
+if [ ! -f "$VENDOR_SRC" ]; then
+    echo "Vendor image not found at $VENDOR_SRC (mka vendorimage builds it)"
+    exit 1
+fi
+if file "$VENDOR_SRC" | grep -qi "Android sparse image"; then
+    simg2img "$VENDOR_SRC" "$VENDOR_RAW"
+else
+    cp "$VENDOR_SRC" "$VENDOR_RAW"
+fi
+VENDOR_END=884735
+VENDOR_START=557056
+if [ "$(stat -c %s "$VENDOR_RAW")" -gt $(((VENDOR_END - VENDOR_START + 1) * 512)) ]; then
+    VENDOR_START=491520
+    echo "vendor.img is bigger than 160M, using a 192M vendor partition"
+fi
+if [ "$(stat -c %s "$VENDOR_RAW")" -gt $(((VENDOR_END - VENDOR_START + 1) * 512)) ]; then
+    echo "vendor.img is larger than the vendor partition"
+    exit 1
+fi
+
 echo "Creating image file $IMGNAME..."
 IMG_STARTED=1
 truncate -s $((IMG_SECTORS * 512)) "$IMGNAME"
@@ -100,14 +126,14 @@ sync "$IMGNAME"
 # The old BOOT partition's second half is where vendor and the rest now live.
 echo "Creating partitions (GPT) on $IMGNAME..."
 parted -s "$IMGNAME" mktable gpt
-parted -s "$IMGNAME" mkpart BOOT fat32 32768s 557055s
+parted -s "$IMGNAME" mkpart BOOT fat32 32768s $((VENDOR_START - 1))s
 parted -s "$IMGNAME" mkpart system ext4 1081344s 5701008s
 parted -s "$IMGNAME" mkpart idbloader 64s 16383s
 parted -s "$IMGNAME" mkpart uboot 16384s 24575s
 parted -s "$IMGNAME" mkpart trust 24576s 32767s
-parted -s "$IMGNAME" mkpart placeholder6 $((AUTOAPK_END + 1))s $((AUTOAPK_END + 8))s
-parted -s "$IMGNAME" mkpart placeholder7 $((AUTOAPK_END + 9))s $((AUTOAPK_END + 16))s
-parted -s "$IMGNAME" mkpart vendor ext4 557056s 884735s
+parted -s "$IMGNAME" mkpart placeholder6 5701009s 5701016s
+parted -s "$IMGNAME" mkpart placeholder7 5701017s 5701024s
+parted -s "$IMGNAME" mkpart vendor ext4 ${VENDOR_START}s ${VENDOR_END}s
 parted -s "$IMGNAME" mkpart metadata ext4 884736s 917503s
 parted -s "$IMGNAME" mkpart misc 917504s 925695s
 parted -s "$IMGNAME" mkpart cache ext4 925696s 1081343s
@@ -445,28 +471,7 @@ fi
 dd if="$SYS_RAW" of="$IMGNAME" bs=512 seek="$p2_start" conv=notrunc,fsync status=none
 
 echo "Copying vendor image into the vendor partition..."
-VENDOR_SRC="$OUTDIR/vendor.img"
-VENDOR_RAW="$TMPDIR/vendor.raw.img"
-if [ ! -f "$VENDOR_SRC" ]; then
-    echo "Vendor image not found at $VENDOR_SRC (mka vendorimage builds it)"
-    exit 1
-fi
-if file "$VENDOR_SRC" | grep -qi "Android sparse image"; then
-    simg2img "$VENDOR_SRC" "$VENDOR_RAW"
-else
-    cp "$VENDOR_SRC" "$VENDOR_RAW"
-fi
-if [ "$VENDOR_FS" = erofs ]; then
-    VND_EROFS="$TMPDIR/vendor.erofs"
-    to_erofs "$VENDOR_RAW" "$VND_EROFS" vendor
-    rm -f "$VENDOR_RAW"
-    mv "$VND_EROFS" "$VENDOR_RAW"
-fi
-if [ "$(stat -c %s "$VENDOR_RAW")" -gt $(((884735 - 557056 + 1) * 512)) ]; then
-    echo "vendor.img is larger than the vendor partition"
-    exit 1
-fi
-dd if="$VENDOR_RAW" of="$IMGNAME" bs=512 seek=557056 conv=notrunc,fsync status=none
+dd if="$VENDOR_RAW" of="$IMGNAME" bs=512 seek="$VENDOR_START" conv=notrunc,fsync status=none
 
 # metadata and cache get an empty ext4 here, so Magisk finds /metadata on the
 # very first boot. Android's own mke2fs, the host one may enable ext4 features

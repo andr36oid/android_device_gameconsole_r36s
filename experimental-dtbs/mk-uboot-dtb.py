@@ -167,6 +167,11 @@ def main():
     if enable is None:
         supply = kn[kph[u32(kp.get('power-supply'))]]
         enable = supply.get('gpio')  # LCD power switched by a GPIO: U-Boot drives it as enable
+        if enable is not None:
+            # regulator-fixed ignores GPIO_ACTIVE_LOW in the specifier; its
+            # enable-active-high property alone determines line polarity.
+            flags = (u32(enable, 2) & ~1) | (0 if supply.get('enable-active-high') is not None else 1)
+            enable = enable[:8] + struct.pack('>I', flags)
     if enable is not None:
         bp.set('enable-gpios', gpio_for_base(enable))
     else:

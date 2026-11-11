@@ -89,6 +89,7 @@ HAVE_GRC802=no
 grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     [ -n "$name" ] || continue
     if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
+    if [ "$name" = okroll-mux ] && [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-okroll-mux.dtb" ]; then continue; fi
     need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-$name.dtb" "BOOT/$folder/rk3326-r36s-android.dtb"
     if [ "$name" = grc802 ]; then
         python3 experimental-dtbs/mk-grc802-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
@@ -202,6 +203,11 @@ cp -a BOOT/* "$BOOT_TMP"/ || die "could not copy BOOT/ to $BOOT_TMP"
 if [ "$HAVE_GRC802" != yes ]; then
     rm -rf "$BOOT_TMP/Experimental/R36-Ultra-X"
     sed -i '\|^Experimental/R36-Ultra-X|d' "$BOOT_TMP/andr36oid-profiles.txt"
+fi
+# The mux alternative is a new 5.10 candidate; older/prebuilt kernels may omit it.
+if [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-okroll-mux.dtb" ]; then
+    rm -rf "$BOOT_TMP/Experimental/OkRoll-Mux"
+    sed -i '\|^Experimental/OkRoll-Mux|d' "$BOOT_TMP/andr36oid-profiles.txt"
 fi
 # Release images carry instructions only; local test hotfixes must not ship.
 rm -rf "$BOOT_TMP/hotfix"
@@ -359,6 +365,14 @@ for d in "$BOOT_TMP"/Devices/*; do
         [ "$d/$name.dtb" = "$src" ] || cp "$src" "$d/$name.dtb"
     done
 done
+
+# A manifest entry without a packaged DTB is offered by the flasher but cannot boot.
+# Check the reverse direction too; OkRoll once existed only in the manifest.
+while IFS='|' read -r folder _; do
+    case "$folder" in '' | \#*) continue ;; esac
+    [ -f "$BOOT_TMP/$folder/rk3326-r36s-android.dtb" ] || die "$folder is listed in andr36oid-profiles.txt but has no Android DTB"
+    [ -f "$BOOT_TMP/$folder/rg351mp-kernel.dtb" ] || die "$folder is listed in andr36oid-profiles.txt but has no U-Boot panel DTB"
+done < "$BOOT_TMP/andr36oid-profiles.txt"
 
 # andr36oid-build.txt on BOOT: what the flasher and the system updater need to know
 # about the image, so neither has to read system or vendor (EROFS) for it. UTF-8,

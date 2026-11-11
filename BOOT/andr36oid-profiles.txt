@@ -32,14 +32,14 @@ Experimental/R36S-Panel3-Alt|R36S|R36S — Panel 3 (alternate timings)|experimen
 Experimental/EE-G80-Panel9|G80|G80CA — Panel 9|experimental
 Experimental/EE-K36-Panel1|K36 / HG36|K36 / HG36 / L35 / R36 Pro / ANS11 — Panel 1|experimental
 Experimental/Kinhank-K36|K36 / HG36|Kinhank K36|experimental
-Experimental/EE-K36-Panel4|K36 / HG36|K36 / RX6S — Panel 4|experimental
+Experimental/EE-K36-Panel4|K36 / HG36|K36 / RX6S / V12 Var3 — Panel 4 (no built-in Wi-Fi)|experimental
 Experimental/RX6H|RX6H|RX6H|experimental
 Experimental/EE-V12-Var1-Panel8|R36S V12 clone|R36S V12 clone — Variant 1, Panel 8|
 Experimental/EE-V12-Var1-Panel3|R36S V12 clone|R36S V12 clone — Variant 1, Panel 3|experimental
 Experimental/EE-V12-Var2|R36S V12 clone|R36S V12 clone — Variant 2|experimental
 Experimental/EE-V12-Var3-Panel3|R36S V12 clone|R36S V12 clone — Variant 3, Panel 3|experimental
 Experimental/EE-V12-Var3-PanelA|R36S V12 clone|R36S V12 clone — Variant 3, Panel A|experimental
-Experimental/K36S|K36S|K36S|experimental
+Experimental/K36S|K36S|K36S (built-in Wi-Fi; one SD slot)|experimental
 Experimental/R36T|R36T|R36T|experimental
 Experimental/XF35H|XF35H|XF35H|experimental
 Experimental/R36-Ultra|R36 Ultra|R36 Ultra / GR36 — 720 × 720|experimental
@@ -59,3 +59,5 @@ Experimental/R36S-Panel4-Type1|R36S|R36S — Panel 4 Type 1 (replacement screen)
 Experimental/KirbX-Clone|R36S|R36S clone "KirbX" (Soy Y3506, 40 MHz panel) - untested|experimental
 Devices/OkRoll-Clone|OkRoll clone|OkRoll clone — 640 × 480 — untested, stock DTB only|experimental
 Experimental/R36-Ultra-X|R36 Ultra X|R36 Ultra X (GRC802, 1024 x 768) - UNTESTED|experimental
+Experimental/Soy-V05-2551|Soy Sauce|Soy Sauce Y3506 V05 - Batch 2551, 51-command panel - untested|experimental
+Experimental/OkRoll-Mux|OkRoll clone|OkRoll clone - SARADC1 mux alternative - untested|experimental

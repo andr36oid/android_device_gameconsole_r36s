@@ -82,9 +82,19 @@ need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-pane
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36splus-android.dtb" BOOT/Panels/R36S-Plus/rk3326-r36s-android.dtb
 # Experimental clone DTBs, one folder per board, see BOOT/Experimental/README.txt
 # (a failed copy inside the loop ends the pipeline with an error: set -e + pipefail)
+# GRC802 is available only in kernels that actually build its DTB. Keep the
+# legacy 4.19 rollback image free of a stale 5.10-only profile.
+HAVE_GRC802=no
+[ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-grc802.dtb" ] || HAVE_GRC802=yes
 grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     [ -n "$name" ] || continue
+    if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
     need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-$name.dtb" "BOOT/$folder/rk3326-r36s-android.dtb"
+    if [ "$name" = grc802 ]; then
+        python3 experimental-dtbs/mk-grc802-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
+        sed 's|^setenv android2 "|setenv android2 "androidboot.lcd_density=304 |' BOOT/boot.ini-android > "BOOT/$folder/boot.ini-android"
+        cp "BOOT/$folder/boot.ini-android" "BOOT/$folder/boot.ini"
+    fi
 done
 
 # The vendor partition ends at 884735s. It is 160M and starts at 557056s. A
@@ -189,6 +199,10 @@ $MKFS_FAT -F 32 -n BOOT "$BOOT_IMG"
 BOOT_TMP="$TMPDIR/BOOT_COPY"
 mkdir -p "$BOOT_TMP"
 cp -a BOOT/* "$BOOT_TMP"/ || die "could not copy BOOT/ to $BOOT_TMP"
+if [ "$HAVE_GRC802" != yes ]; then
+    rm -rf "$BOOT_TMP/Experimental/R36-Ultra-X"
+    sed -i '\|^Experimental/R36-Ultra-X|d' "$BOOT_TMP/andr36oid-profiles.txt"
+fi
 # Release images carry instructions only; local test hotfixes must not ship.
 rm -rf "$BOOT_TMP/hotfix"
 mkdir -p "$BOOT_TMP/hotfix"
@@ -279,8 +293,11 @@ for d in "$BOOT_TMP"/Devices/*; do
 done
 # The experimental boards with a 720x720 screen get the same logo
 grep -v '^#' experimental-dtbs/list.txt | while read -r name folder size; do
-    [ "$size" = 720x720 ] || continue
-    cp "$BOOT_TMP/Panels/R36S-Plus/logo.bmp" "$BOOT_TMP/Panels/R36S-Plus/logo_kernel.bmp" "$BOOT_TMP/$folder/"
+    if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
+    case "$size" in
+    720x720) cp "$BOOT_TMP/Panels/R36S-Plus/logo.bmp" "$BOOT_TMP/Panels/R36S-Plus/logo_kernel.bmp" "$BOOT_TMP/$folder/" ;;
+    1024x768) cp "$BOOT_TMP/Devices/R46H/logo.bmp" "$BOOT_TMP/Devices/R46H/logo_kernel.bmp" "$BOOT_TMP/$folder/" ;;
+    esac
 done
 # The flasher names the profiles from andr36oid-profiles.txt: every folder needs its line
 for d in "$BOOT_TMP"/Panels/*/ "$BOOT_TMP"/Devices/*/ "$BOOT_TMP"/Experimental/*/; do
@@ -303,8 +320,11 @@ if python3 -c 'import PIL' 2>/dev/null; then
             "$f" "$BOOT_TMP/Devices/D-28S/${f##*/}"
     done
     grep -v '^#' experimental-dtbs/list.txt | while read -r name folder size; do
-        [ "$size" = 720x720 ] || continue
-        cp "$BOOT_TMP"/Panels/R36S-Plus/battery_*.bmp "$BOOT_TMP/$folder/"
+        if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
+        case "$size" in
+        720x720) cp "$BOOT_TMP"/Panels/R36S-Plus/battery_*.bmp "$BOOT_TMP/$folder/" ;;
+        1024x768) cp "$BOOT_TMP"/Devices/R46H/battery_*.bmp "$BOOT_TMP/$folder/" ;;
+        esac
     done
 fi
 # The generators aren't needed on the card

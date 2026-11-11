@@ -117,3 +117,9 @@ XF40H and R36T keep their own system on built-in eMMC. The console starts
 from the eMMC first and only looks at the SD card if the eMMC has no
 working boot loader, so putting this SD card in may not do anything at all
 on them.
+
+R36-Ultra-X: R36 Ultra X / GRC802-MB V1.1, 1024 x 768. UNTESTED.
+Different board from R36 Ultra / GR36. Vendor RK915/SV6160 Wi-Fi is wired;
+Bluetooth is disabled. GPIO buttons and the direct-ADC sticks are separate input
+devices; axis direction, rocker functions, ADC volume sharing and app grouping
+need hardware verification. Select only for a GRC802 board.

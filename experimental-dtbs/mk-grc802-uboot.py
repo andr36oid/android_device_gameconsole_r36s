@@ -15,8 +15,22 @@ PANEL='/dsi@ff450000/panel@0'; REGS='/i2c@ff180000/pmic@20/regulators/'
 if any(u32(kn[REGS+'DCDC_REG4'].get(prop)) != 3000000
        for prop in ['regulator-min-microvolt','regulator-max-microvolt']):
     raise SystemExit('GRC802: stale/unsafe DTB; rebuild or stage corrected DCDC_REG4=3.0V before packing')
-if '/grc802-joystick' not in kn or kn['/grc802-joystick'].get('compatible') != b'play_joystick\0':
-    raise SystemExit('GRC802: corrected four-channel polling joystick DTB is required')
+# The verified UDT binding uses the existing SARADC1 mux driver. Older frozen
+# images used a polling four-channel node; retain packaging compatibility for
+# those explicitly untested images while rejecting the original interrupt-only ADC.
+joy = kn.get('/odroidgo3-joypad')
+if joy is not None and joy.get('compatible') == b'odroidgo3-joypad\0':
+    for prop, pin in [('amux-a-gpios', 16), ('amux-b-gpios', 15), ('amux-en-gpios', 11)]:
+        spec = joy.get(prop)
+        if spec is None or len(spec) != 12 or kp.get(u32(spec)) != '/pinctrl/gpio2@ff260000' or u32(spec, 1) != pin or u32(spec, 2) != 1:
+            raise SystemExit('GRC802: stock UDT GPIO2_C0/B7/B3 mux wiring is required')
+    channel = joy.get('io-channels')
+    if channel is None or len(channel) != 8 or kp.get(u32(channel)) != '/saradc@ff288000' or u32(channel, 1) != 1:
+        raise SystemExit('GRC802: stock UDT SARADC1 input is required')
+    if joy.get('amux-channel-mapping') != struct.pack('>4I', 2, 3, 1, 0):
+        raise SystemExit('GRC802: stock UDT axis channel order is required')
+elif '/grc802-joystick' not in kn or kn['/grc802-joystick'].get('compatible') != b'play_joystick\0':
+    raise SystemExit('GRC802: a supported polling/mux input binding is required')
 if len(kn['/backlight'].get('brightness-levels')) != 256*4:
     raise SystemExit('GRC802: stock 256-entry backlight table is required')
 bn[PANEL].set('compatible', kn[PANEL].get('compatible'))

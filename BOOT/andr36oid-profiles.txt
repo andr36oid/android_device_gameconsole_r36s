@@ -62,3 +62,4 @@ Experimental/R36-Ultra-X|R36 Ultra X|R36 Ultra X (GRC802, 1024 x 768) - UNTESTED
 Experimental/Soy-V05-2551|Soy Sauce|Soy Sauce Y3506 V05 - Batch 2551, 51-command panel - untested|experimental
 Experimental/OkRoll-Mux|OkRoll clone|OkRoll clone - SARADC1 mux alternative - untested|experimental
 Experimental/R36S-Panel2-Repair|R36S|R36S Panel2 native-mode repair — UNTESTED|experimental
+Experimental/Soy-V05-Panel2|Soy Sauce|Soy Sauce Y3506 V05 with 2-command panel (issue 12), untested|experimental

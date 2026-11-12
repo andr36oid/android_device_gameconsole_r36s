@@ -125,3 +125,7 @@ Different board from R36 Ultra / GR36. Vendor RK915/SV6160 Wi-Fi is wired;
 Bluetooth is disabled. GPIO buttons and the direct-ADC sticks are separate input
 devices; axis direction, rocker functions, ADC volume sharing and app grouping
 need hardware verification. Select only for a GRC802 board.
+
+Soy-V05-Panel2: Soy Sauce Y3506 V05 with 2-command panel (issue 12), untested.
+Do not confuse this with V05-2601 (51 commands). This panel selection does
+not repair a missing /data partition or an interrupted first-boot resize.

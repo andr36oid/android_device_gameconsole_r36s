@@ -41,3 +41,4 @@ grc802                  Experimental/R36-Ultra-X             1024x768
 okroll                  Devices/OkRoll-Clone
 soysauce-v05-2551       Experimental/Soy-V05-2551
 okroll-mux              Experimental/OkRoll-Mux
+soysauce-issue12-panel2 Experimental/Soy-V05-Panel2

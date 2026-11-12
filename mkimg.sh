@@ -2,6 +2,7 @@
 set -euo pipefail
 
 DEVICE=r36s-android
+SOURCE_TOP=${ANDR36OID_SOURCE_TOP:-$(cd ../../.. && pwd)}
 OUTDIR=${ANDROID_PRODUCT_OUT:="../../../out/target/product/r36s"}
 # The name's date and time are system's build time (ro.build.date.utc), which Settings >
 # About console shows as the build, so the console says which image it runs.
@@ -374,11 +375,19 @@ while IFS='|' read -r folder _; do
     [ -f "$BOOT_TMP/$folder/rg351mp-kernel.dtb" ] || die "$folder is listed in andr36oid-profiles.txt but has no U-Boot panel DTB"
 done < "$BOOT_TMP/andr36oid-profiles.txt"
 
-# andr36oid-build.txt on BOOT: what the flasher and the system updater need to know
+# Pictures are generated above, then packed once per effective screen set. The
+# seven ordinary root BMPs stay complete for U-Boot. Profile pointers are for
+# the current flasher/updater; all profile DTBs remain ordinary complete files.
+python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/pack-pictures.py" "$BOOT_TMP" \
+    --report "$OUTDIR/boot-pictures.json" || die "profile picture packing failed"
+# Convenience bank has no production consumer; all 54 kernel DTBs remain in the
+# downloadable kernel bundle and all selectable profile/root copies remain here.
+rm -rf "$BOOT_TMP/DTBs"
+
+# andr36oid-build-v2.txt on BOOT: what the flasher and the system updater need to know
 # about the image, so neither has to read system or vendor (EROFS) for it. UTF-8,
 # one key=value per line, unknown keys are ignored:
-#   format=1                       this layout; a reader that finds another number
-#                                  falls back to reading the partitions
+#   format=2                       requires the accompanying current SD flasher
 #   system_fs, vendor_fs           erofs or ext4
 #   ro.andr36oid.version           from system/product/build.prop
 #   ro.product.build.version.incremental   the same file
@@ -387,16 +396,33 @@ done < "$BOOT_TMP/andr36oid-profiles.txt"
 #   vendor_first_stage_mount=1     vendor's fstab.rk30board mounts by-name/vendor
 #                                  with first_stage_mount
 #   vendor_vintf=1                 vendor has etc/vintf/manifest.xml
-# Only for the image: the flasher deletes it from the card after writing, and the
-# updater never copies it to the console's BOOT.
+# Current readers prefer v2; the old filename is deliberately absent from new
+# factory images so released SD flashers reject the changed profile layout.
 build_info() {
     local f key
     prop() { # prop <file> <key>
         f=$OUTDIR/$1
-        [ -f "$f" ] || die "no $f for andr36oid-build.txt"
+        [ -f "$f" ] || die "no $f for andr36oid-build-v2.txt"
         grep -m1 "^$2=" "$f" || die "$2 is missing from $f"
     }
-    echo "format=1"
+    echo "format=2"
+    echo "layout=prepared-1"
+    echo "subsystem=release-1"
+    echo "profiles=pictures-1"
+    local release kernel_line gpu_variant
+    release=
+    for f in "$OUTDIR/obj/KERNEL_OBJ/include/config/kernel.release" "$OUTDIR/obj/KERNEL_OBJ/kernel.release"; do
+        if [ -s "$f" ]; then release=$(head -n 1 "$f"); break; fi
+    done
+    case "$release" in
+        4.19.*) kernel_line=4.19 ;;
+        5.10.*) kernel_line=5.10 ;;
+        *) die "missing or unsupported prebuilt kernel release for v2 metadata: $release" ;;
+    esac
+    gpu_variant=gles
+    if [ -f "$OUTDIR/vendor/etc/permissions/android.hardware.vulkan.version.xml" ]; then gpu_variant=vulkan; fi
+    echo "kernel_line=$kernel_line"
+    echo "gpu_variant=$gpu_variant"
     echo "system_fs=$SYSTEM_FS"
     echo "vendor_fs=$VENDOR_FS"
     for key in ro.andr36oid.version ro.product.build.version.incremental; do
@@ -412,8 +438,9 @@ build_info() {
     grep -q "manifest" "$OUTDIR/vendor/etc/vintf/manifest.xml" || die "vendor has no vintf manifest"
     echo "vendor_vintf=1"
 }
-build_info > "$BOOT_TMP/andr36oid-build.txt"
-echo "andr36oid-build.txt:"; sed 's/^/    /' "$BOOT_TMP/andr36oid-build.txt"
+rm -f "$BOOT_TMP/andr36oid-build.txt"
+build_info > "$BOOT_TMP/andr36oid-build-v2.txt"
+echo "andr36oid-build-v2.txt:"; sed 's/^/    /' "$BOOT_TMP/andr36oid-build-v2.txt"
 
 if ! command -v mcopy >/dev/null 2>&1; then
     echo "mtools (mcopy) not found. Install mtools."
@@ -438,11 +465,19 @@ want=$(cd "$BOOT_TMP" && find . -type f | wc -l)
 have=$(mdir -/ -b -i "$BOOT_IMG" ::/ | grep -vc '/$' || true)
 [ "$want" = "$have" ] || die "BOOT has $have files, expected $want"
 for f in Image ramdisk.uimg ramdisk-stock.uimg boot.ini boot.ini-android rk3326-r36s-android.dtb \
-    ramdisk-recovery.uimg andr36oid-build.txt; do
+    ramdisk-recovery.uimg andr36oid-build-v2.txt; do
     [ -f "$BOOT_TMP/$f" ] || die "$f is missing from the BOOT files"
     mtype -i "$BOOT_IMG" "::/$f" | cmp -s - "$BOOT_TMP/$f" || die "$f on BOOT differs from the build's"
 done
 echo "BOOT: $have files checked, $(mdir -i "$BOOT_IMG" ::/ | sed -n 's/^ *\([0-9 ]*\) bytes free.*/\1/p' | tr -d ' ') bytes free"
+
+# A full factory BOOT must still accommodate the independent OTA installer and
+# at least 16 MiB beyond its measured reserve/scratch. Use the actual FAT free
+# clusters and metadata tied to the exact installer this system build packed.
+python3 "$SOURCE_TOP/packages/apps/Updater/image-updater/tools/check-boot-headroom.py" \
+    --boot-dir "$BOOT_TMP" --fat-image "$BOOT_IMG" --report "$OUTDIR/boot-headroom.json" \
+    "$OUTDIR/system/bin/andr36oid-ota" \
+    "$SOURCE_TOP/packages/apps/Updater/image-updater/prebuilt/boot-budget.json" || die "factory BOOT lacks recoverable-update headroom"
 
 echo "Embedding BOOT filesystem into $IMGNAME at sector $p1_start..."
 dd if="$BOOT_IMG" of="$IMGNAME" bs=512 seek="$p1_start" conv=notrunc,fsync status=none

@@ -25,8 +25,7 @@ Each folder holds one board:
   rg351mp-uboot.dtb         older U-Boots read the -kernel names, the
   rg351v-uboot.dtb          andr36oid U-Boot the -uboot names)
   rg351p-uboot.dtb
-  logo.bmp, logo_kernel.bmp, battery_*.bmp
-                            only in the folders of 720x720 consoles
+  pictures.txt             the name of its boot/charge picture set in Pictures/
 
 How to use one
 --------------
@@ -35,12 +34,15 @@ How to use one
    logo.bmp, logo_kernel.bmp and the battery_*.bmp files from the top of
    the partition (for example into a folder called Backup).
 3. Copy all files from the folder that matches your console to the top
-   of the partition, replacing the ones there.
+   of the partition, replacing the ones there. Read its pictures.txt and
+   copy all BMPs from BOOT/Pictures/<that name>/ to the top of BOOT too.
+   Copying just the folder leaves the previous boot/charge pictures.
 4. Boot. If the logo stays black but Android comes up, the U-Boot file is
    wrong; if Android does not come up, try another folder or go back.
 
 To go back, copy your backup (or the files from ../Panels/Panel4, or the
-folder you used before) to the top of the partition again.
+folder you used before) to the top of the partition again, including its
+Pictures/<set> BMPs. The accompanying SD flasher performs both copies.
 
 Which folder
 ------------

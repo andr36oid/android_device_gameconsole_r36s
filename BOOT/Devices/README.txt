@@ -7,13 +7,15 @@ files for one of them:
   rg351*-uboot.dtb, rg351*-kernel.dtb
                             the screen setup U-Boot uses for the boot logo,
                             the same file under the six names U-Boot looks for
-  logo.bmp, logo_kernel.bmp the boot logo
+  pictures.txt             the name of its boot/charge picture set in Pictures/
   boot.ini-android          the Android boot script with this console's screen
                             settings (orientation, density)
 
 The andr36oid SD card flasher copies them for you when you pick the console.
 By hand: copy all files of the folder to the top of the BOOT partition,
-replacing the ones there.
+replacing the ones there. Then read its pictures.txt and copy all BMPs
+from BOOT/Pictures/<that name>/ to the top of BOOT too. Copying only the
+profile folder leaves the previous boot/charge pictures.
 Keep a copy of the files you replace so you can go back.
 
 R46H  1024x768 screen

@@ -85,11 +85,19 @@ convert() {
 convert system $SYS_START $SYS_END
 [ $vendor = 1 ] && convert vendor $VEN_START $VEN_END
 
-# andr36oid-build.txt (images since 2026-10-18) says which file systems the image has
-if mtype -i "$work/boot.fat" ::/andr36oid-build.txt > "$work/build.txt" 2>/dev/null; then
+# v2 takes precedence; retain the selected metadata name when updating its facts.
+build_name=
+for candidate in andr36oid-build-v2.txt andr36oid-build.txt; do
+    if mdir -i "$work/boot.fat" "::/$candidate" >/dev/null 2>&1; then
+        build_name=$candidate
+        mtype -i "$work/boot.fat" "::/$build_name" > "$work/build.txt" || exit 1
+        break
+    fi
+done
+if [ -n "$build_name" ]; then
     sed -i 's/^system_fs=.*/system_fs=erofs/' "$work/build.txt"
     [ $vendor = 1 ] && sed -i 's/^vendor_fs=.*/vendor_fs=erofs/' "$work/build.txt"
-    mcopy -o -i "$work/boot.fat" "$work/build.txt" ::/andr36oid-build.txt
+    mcopy -o -i "$work/boot.fat" "$work/build.txt" "::/$build_name"
     ddout "$work/boot.fat" "$img" $BOOT_START
 fi
 

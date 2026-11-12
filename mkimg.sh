@@ -29,6 +29,19 @@ VENDOR_FS=${ANDR36OID_VENDOR_FS:-ext4}
 case $VENDOR_FS in erofs | ext4) ;; *) echo "ANDR36OID_VENDOR_FS must be erofs or ext4"; exit 1 ;; esac
 PICTURE_FORMAT=${ANDR36OID_PICTURE_FORMAT:-raw}
 case $PICTURE_FORMAT in raw | rle8) ;; *) echo "ANDR36OID_PICTURE_FORMAT must be raw or rle8"; exit 1 ;; esac
+# The picture compressor needs Pillow, which the Android build's own Python
+# does not carry. Find an interpreter that has it before any long step runs.
+PICTURE_PYTHON=
+if [ "$PICTURE_FORMAT" = rle8 ]; then
+    for candidate in "${ANDR36OID_PICTURE_PYTHON:-}" /usr/bin/python3 python3; do
+        [ -n "$candidate" ] || continue
+        if "$candidate" -c 'from PIL import Image, ImageChops, ImageStat' 2>/dev/null; then
+            PICTURE_PYTHON=$candidate
+            break
+        fi
+    done
+    [ -n "$PICTURE_PYTHON" ] || { echo "ANDR36OID_PICTURE_FORMAT=rle8 needs a python3 with Pillow (set ANDR36OID_PICTURE_PYTHON)"; exit 1; }
+fi
 RAMDISK_COMPRESSION=${ANDR36OID_RAMDISK_COMPRESSION:-existing}
 case $RAMDISK_COMPRESSION in existing | gzip9) ;; *) echo "ANDR36OID_RAMDISK_COMPRESSION must be existing or gzip9"; exit 1 ;; esac
 USERDATA_COMPRESSION=${ANDR36OID_USERDATA_COMPRESSION:-off}
@@ -425,7 +438,7 @@ done < "$BOOT_TMP/andr36oid-profiles.txt"
 python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/pack-pictures.py" "$BOOT_TMP" \
     --report "$OUTDIR/boot-pictures.json" || die "profile picture packing failed"
 if [ "$PICTURE_FORMAT" = rle8 ]; then
-    python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/compress-pictures.py" "$BOOT_TMP" \
+    "$PICTURE_PYTHON" "$SOURCE_TOP/device/gameconsole/r36s/tools/compress-pictures.py" "$BOOT_TMP" \
         --report "$OUTDIR/boot-picture-compression.json" || die "RLE8 picture compression failed"
 fi
 # Convenience bank has no production consumer; all 54 kernel DTBs remain in the

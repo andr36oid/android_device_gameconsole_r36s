@@ -27,6 +27,10 @@ SYSTEM_FS=${ANDR36OID_SYSTEM_FS:-erofs}
 case $SYSTEM_FS in erofs | ext4) ;; *) echo "ANDR36OID_SYSTEM_FS must be erofs or ext4"; exit 1 ;; esac
 VENDOR_FS=${ANDR36OID_VENDOR_FS:-ext4}
 case $VENDOR_FS in erofs | ext4) ;; *) echo "ANDR36OID_VENDOR_FS must be erofs or ext4"; exit 1 ;; esac
+PICTURE_FORMAT=${ANDR36OID_PICTURE_FORMAT:-raw}
+case $PICTURE_FORMAT in raw | rle8) ;; *) echo "ANDR36OID_PICTURE_FORMAT must be raw or rle8"; exit 1 ;; esac
+RAMDISK_COMPRESSION=${ANDR36OID_RAMDISK_COMPRESSION:-existing}
+case $RAMDISK_COMPRESSION in existing | gzip9) ;; *) echo "ANDR36OID_RAMDISK_COMPRESSION must be existing or gzip9"; exit 1 ;; esac
 TMPDIR=$(mktemp -d)
 # A build that stops (error, Ctrl-C, kill) leaves no half-made 3 GB image behind.
 # Only the one this run made, and never once it is finished. Full path: the
@@ -294,6 +298,10 @@ else
     echo "No Magisk APK (or only an LFS pointer), the ramdisk has no root"
     cp "$BOOT_TMP/ramdisk-stock.uimg" "$BOOT_TMP/ramdisk.uimg"
 fi
+if [ "$RAMDISK_COMPRESSION" = gzip9 ]; then
+    python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/repack-ramdisks.py" "$BOOT_TMP" \
+        --report "$OUTDIR/boot-ramdisk-compression.json" || die "ramdisk compression failed"
+fi
 # Boot logos with the build's version, the committed ones stay as a fallback
 VERSION=$(sed -n 's/^ro.andr36oid.version=//p' "$OUTDIR/system/product/build.prop" 2>/dev/null || true)
 if python3 -c 'import PIL' 2>/dev/null; then
@@ -399,6 +407,10 @@ done < "$BOOT_TMP/andr36oid-profiles.txt"
 # the current flasher/updater; all profile DTBs remain ordinary complete files.
 python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/pack-pictures.py" "$BOOT_TMP" \
     --report "$OUTDIR/boot-pictures.json" || die "profile picture packing failed"
+if [ "$PICTURE_FORMAT" = rle8 ]; then
+    python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/compress-pictures.py" "$BOOT_TMP" \
+        --report "$OUTDIR/boot-picture-compression.json" || die "RLE8 picture compression failed"
+fi
 # Convenience bank has no production consumer; all 54 kernel DTBs remain in the
 # downloadable kernel bundle and all selectable profile/root copies remain here.
 rm -rf "$BOOT_TMP/DTBs"

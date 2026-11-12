@@ -23,14 +23,21 @@ src=${1:?usage: ext4-to-erofs.sh <ext4 image> <erofs out>}
 out=${2:?usage: ext4-to-erofs.sh <ext4 image> <erofs out>}
 here=$(cd "$(dirname "$0")" && pwd)
 compress=${EROFS_COMPRESS--zlz4hc,9}
-mkfs=${MKFS_EROFS:-mkfs.erofs}
-fsck=${FSCK_EROFS:-fsck.erofs}
+tool_dir=${A36_EROFS_TOOLS_DIR:-/andr36oid/tooling/erofs-utils}
+mkfs=${MKFS_EROFS:-$tool_dir/mkfs.erofs}
+fsck=${FSCK_EROFS:-$tool_dir/fsck.erofs}
+debugfs=${DEBUGFS:-/usr/sbin/debugfs}
 export PATH=$PATH:/sbin:/usr/sbin
 
 [ "$(id -u)" = 0 ] || { echo "Must be root (debugfs rdump keeps owners only as root)"; exit 1; }
-for t in debugfs "$mkfs" "$fsck" python3; do
+for t in "$debugfs" "$mkfs" "$fsck" python3; do
     command -v "$t" >/dev/null || { echo "$t not found"; exit 1; }
 done
+version=$("$mkfs" --version 2>&1 || true)
+if ! printf '%s\n' "$version" | grep -Eq 'erofs-utils\) (1\.([89]|[1-9][0-9])|[2-9])'; then
+    echo "Unsupported mkfs.erofs: $mkfs ($version). Need erofs-utils >=1.8; 1.7 corrupts compressed tar input." >&2
+    exit 1
+fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/ext4-to-erofs.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -41,16 +48,25 @@ if file "$src" | grep -qi "Android sparse image"; then
     img=$work/raw.img
 fi
 
+if [ "${EROFS_AUTHORITATIVE:-0}" = 1 ]; then
+    # Used by the opt-in vendor build. In particular rdump does not reliably
+    # retain directory owners/modes, and ea_list can abbreviate xattr values.
+    python3 "$here/ext4-image-tar.py" "$img" |
+        "$mkfs" --quiet -T0 -b4096 -C4096 -E^ztailpacking,^fragments,^dedupe,^xattr-name-filter $compress --tar=f "$out"
+    python3 "$here/ext4-image-tar.py" "$img" --verify "$out" --fsck "$fsck"
+    exit
+fi
+
 mkdir "$work/tree"
-debugfs -R "rdump / $work/tree" "$img" >/dev/null 2>&1
+"$debugfs" -R "rdump / $work/tree" "$img" >/dev/null 2>&1
 rmdir "$work/tree/lost+found" 2>/dev/null || true
 
 # One ea_list per path, relative to the image root
 (cd "$work/tree" && find .) | sed -e 's#^\./#/#' -e 's#^\.$#/#' -e 's#^#ea_list #' > "$work/cmds"
-debugfs -f "$work/cmds" "$img" > "$work/ea.txt" 2>/dev/null
+"$debugfs" -f "$work/cmds" "$img" > "$work/ea.txt" 2>/dev/null
 
 # The volume label of the ext4 image, if any, is kept
-label=$(debugfs -R stats "$img" 2>/dev/null | sed -n 's/^Filesystem volume name: *//p')
+label=$("$debugfs" -R stats "$img" 2>/dev/null | sed -n 's/^Filesystem volume name: *//p')
 [ "$label" = "<none>" ] && label=
 
 # shellcheck disable=SC2086 # $compress is a list of options

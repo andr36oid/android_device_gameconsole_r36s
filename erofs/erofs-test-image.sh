@@ -73,7 +73,7 @@ fi
 convert() {
     local part=$1 start=$2 sectors=$(($3 - $2 + 1))
     ddin "$img" "$work/$part.ext4" "$start" "$sectors"
-    "$here/ext4-to-erofs.sh" "$work/$part.ext4" "$work/$part.erofs"
+    EROFS_AUTHORITATIVE=1 "$here/ext4-to-erofs.sh" "$work/$part.ext4" "$work/$part.erofs"
     rm -f "$work/$part.ext4"
     local size
     size=$(stat -c %s "$work/$part.erofs")

@@ -412,6 +412,7 @@ build_info() {
         grep -m1 "^$2=" "$f" || die "$2 is missing from $f"
     }
     echo "format=2"
+    echo "min_installer_format=2"
     echo "layout=prepared-1"
     echo "subsystem=release-1"
     echo "profiles=pictures-1"

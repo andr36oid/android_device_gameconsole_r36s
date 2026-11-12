@@ -104,7 +104,9 @@ if [ -n "${ANDR36OID_KERNEL_SET:-}" ]; then
         "$ANDR36OID_KERNEL_SET" --selected-image "$KERNEL_IMAGE_SRC" || die "kernel-set compression capability check failed"
     F2FS_COMPRESSION=lz4
 fi
-BUILT_USERDATA_COMPRESSION=$(sed -n 's/^ro.andr36oid.userdata_compression=//p' "$OUTDIR/system/build.prop")
+# System default properties are written to etc/prop.default, not build.prop.
+BUILT_USERDATA_COMPRESSION=$(cat "$OUTDIR/system/etc/prop.default" "$OUTDIR/system/build.prop" 2>/dev/null |
+    sed -n 's/^ro.andr36oid.userdata_compression=//p' | head -n 1)
 if [ "$USERDATA_COMPRESSION" = lz4 ]; then
     [ "$F2FS_COMPRESSION" = lz4 ] || die "compressed userdata requires ANDR36OID_KERNEL_SET for EVERY image-set kernel"
     [ "$BUILT_USERDATA_COMPRESSION" = lz4 ] || die "rebuild userspace with ANDR36OID_USERDATA_COMPRESSION=lz4"

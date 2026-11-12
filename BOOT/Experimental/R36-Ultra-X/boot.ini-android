@@ -1,5 +1,6 @@
 odroidgoa-uboot-config
 
+
 # Where BOOT is: the SD card's (mmc 1:1), or for andr36oid installed on the built-in
 # eMMC (Settings > System > eMMC Installation) the eMMC's (mmc 0:1). U-Boot says which
 # it started from in andr36oid_part; older ones only start from the SD card.
@@ -204,12 +205,73 @@ fi
 if test -e mmc ${bootpart} recovery.txt; then setenv go_recovery yes; fi
 if test -e mmc ${bootpart} recovery.txt.txt; then setenv go_recovery yes; fi
 
+# A36KGZ1 checked kernel loader; contract: hybrid-release-20261111/ASTRA-KGZ.md.
+setenv a36_kernel_fail 'echo "KERNEL LOAD FAILED - repair BOOT kernel pair; stopping"; while true; do sleep 1; done'
+setenv kernel_addr_r 0x02000000
+setenv kernel_comp_addr_r 0x07000000
+setenv kernel_meta_addr_r 0x06800000
+setenv kernel_crc_addr_r 0x06801000
+# Call after selecting bootpart AND after any env import. Override file variables for OTA backup.
+setenv a36_kernel_gz Image.gz
+setenv a36_kernel_meta Image.gz.meta
+setenv a36_kernel_raw Image
+setenv a36_load_kernel '
+if test -e mmc ${bootpart} ${a36_kernel_gz}; then
+if size mmc ${bootpart} ${a36_kernel_meta}; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -eq 0x34; then true; else run a36_kernel_fail; fi
+if load mmc ${bootpart} ${kernel_meta_addr_r} ${a36_kernel_meta} 0x34; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -eq 0x34; then true; else run a36_kernel_fail; fi
+if itest.l *0x06800000 -eq 0x4b363341 && itest.l *0x06800004 -eq 0x00315a47; then true; else run a36_kernel_fail; fi
+if crc32 ${kernel_meta_addr_r} 0x30 ${kernel_crc_addr_r}; then true; else run a36_kernel_fail; fi
+if cmp.b ${kernel_crc_addr_r} 0x06800030 0x4; then true; else run a36_kernel_fail; fi
+if setexpr.l a36_gz_bytes *0x06800008; then true; else run a36_kernel_fail; fi
+if setexpr a36_gz_bytes ${a36_gz_bytes} "&" 0xffffffff; then true; else run a36_kernel_fail; fi
+if setexpr.l a36_raw_bytes *0x0680000c; then true; else run a36_kernel_fail; fi
+if setexpr a36_raw_bytes ${a36_raw_bytes} "&" 0xffffffff; then true; else run a36_kernel_fail; fi
+if setexpr.l a36_mem_bytes *0x06800018; then true; else run a36_kernel_fail; fi
+if setexpr a36_mem_bytes ${a36_mem_bytes} "&" 0xffffffff; then true; else run a36_kernel_fail; fi
+if setexpr.l a36_text_offset *0x06800020; then true; else run a36_kernel_fail; fi
+if setexpr a36_text_offset ${a36_text_offset} "&" 0xffffffff; then true; else run a36_kernel_fail; fi
+if itest ${a36_gz_bytes} -gt 0x12 && itest ${a36_gz_bytes} -le 0x01000000; then true; else run a36_kernel_fail; fi
+if itest ${a36_raw_bytes} -ge 0x40 && itest ${a36_raw_bytes} -le ${a36_mem_bytes} && itest ${a36_mem_bytes} -le 0x04000000; then true; else run a36_kernel_fail; fi
+if itest.l *0x0680001c -eq 0 && itest.l *0x06800024 -eq 0 && itest.l *0x06800028 -eq 0xa && itest.l *0x0680002c -eq 0; then true; else run a36_kernel_fail; fi
+if itest ${a36_text_offset} -eq 0 || itest ${a36_text_offset} -eq 0x80000; then true; else run a36_kernel_fail; fi
+if size mmc ${bootpart} ${a36_kernel_gz}; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -eq ${a36_gz_bytes}; then true; else run a36_kernel_fail; fi
+if load mmc ${bootpart} ${kernel_comp_addr_r} ${a36_kernel_gz} ${a36_gz_bytes}; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -eq ${a36_gz_bytes}; then true; else run a36_kernel_fail; fi
+if itest.l *0x07000000 -eq 0x00088b1f; then true; else run a36_kernel_fail; fi
+if crc32 ${kernel_comp_addr_r} ${a36_gz_bytes} ${kernel_crc_addr_r}; then true; else run a36_kernel_fail; fi
+if cmp.b ${kernel_crc_addr_r} 0x06800010 0x4; then true; else run a36_kernel_fail; fi
+if mw.b ${kernel_addr_r} 0 ${a36_mem_bytes}; then true; else run a36_kernel_fail; fi
+if unzip ${kernel_comp_addr_r} ${kernel_addr_r} 0x04000000; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -eq ${a36_raw_bytes}; then true; else run a36_kernel_fail; fi
+if crc32 ${kernel_addr_r} ${a36_raw_bytes} ${kernel_crc_addr_r}; then true; else run a36_kernel_fail; fi
+if cmp.b ${kernel_crc_addr_r} 0x06800014 0x4; then true; else run a36_kernel_fail; fi
+if cmp.b 0x02000008 0x06800020 0x8 && cmp.b 0x02000010 0x06800018 0x8 && cmp.b 0x02000018 0x06800028 0x8; then true; else run a36_kernel_fail; fi
+else
+if test ! -e mmc ${bootpart} ${a36_kernel_meta}; then true; else run a36_kernel_fail; fi
+if size mmc ${bootpart} ${a36_kernel_raw}; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -ge 0x40 && itest ${filesize} -le 0x04000000; then true; else run a36_kernel_fail; fi
+if setenv a36_raw_bytes ${filesize}; then true; else run a36_kernel_fail; fi
+if load mmc ${bootpart} ${kernel_addr_r} ${a36_kernel_raw} ${a36_raw_bytes}; then true; else run a36_kernel_fail; fi
+if itest ${filesize} -eq ${a36_raw_bytes}; then true; else run a36_kernel_fail; fi
+fi
+if itest.l *0x02000038 -eq 0x644d5241; then true; else run a36_kernel_fail; fi
+if setexpr.l a36_mem_bytes *0x02000010; then true; else run a36_kernel_fail; fi
+if setexpr a36_mem_bytes ${a36_mem_bytes} "&" 0xffffffff; then true; else run a36_kernel_fail; fi
+if setexpr.l a36_text_offset *0x02000008; then true; else run a36_kernel_fail; fi
+if setexpr a36_text_offset ${a36_text_offset} "&" 0xffffffff; then true; else run a36_kernel_fail; fi
+if itest.l *0x02000014 -eq 0 && itest.l *0x0200000c -eq 0 && itest.l *0x02000018 -eq 0xa && itest.l *0x0200001c -eq 0; then true; else run a36_kernel_fail; fi
+if itest ${a36_raw_bytes} -le ${a36_mem_bytes} && itest ${a36_mem_bytes} -le 0x04000000; then true; else run a36_kernel_fail; fi
+if itest ${a36_text_offset} -eq 0 || itest ${a36_text_offset} -eq 0x80000; then true; else run a36_kernel_fail; fi
+echo KGZ1 kernel validated at ${kernel_addr_r}
+'
 if test "${go_recovery}" = "yes"
 then
     # andr36oid's recovery: Android's kernel with the recovery ramdisk, from the SD card
     # or the eMMC, whichever started. Without Kernel Tweaks, so a bad tweak can't keep
     # it from starting; emmc_args tell it an eMMC install and its data card.
-    load mmc ${bootpart} ${kernel_addr_r} Image
     load mmc ${bootpart} ${ramdisk_addr_r} ramdisk-recovery.uimg
     # started from the SD card: the eMMC tools need to see the built-in eMMC
     # (read-only; the kernel leaves it off where its pins are used otherwise)
@@ -217,9 +279,12 @@ then
         setenv emmc_args "dw_mmc_rockchip.builtin_emmc=1"
     fi
     setenv bootargs "${bootrootfs} ${android} ${android2} ${bootdevs} ${console} ${emmc_args} ${bootlog_args} ${safe_args}"
-    booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
+    if run a36_load_kernel; then
+        booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
+    fi
+    run a36_kernel_fail
+    while true; do sleep 1; done
 else
-    load mmc ${bootpart} ${kernel_addr_r} Image
     # Kernel Tweaks options that take effect at a start (kt_args=..., written by
     # Android). They come last, so they win over the same options above. Recovery
     # starts without them.
@@ -238,5 +303,9 @@ else
     fi
     # emmc_args after the tweaks: kernel-tweaks.txt can't switch an eMMC install's eMMC off
     setenv bootargs "${bootrootfs} ${android} ${android2} ${bootdevs} ${console} ${kt_args} ${emmc_args} ${bootlog_args} ${safe_args}"
-    booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
+    if run a36_load_kernel; then
+        booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
+    fi
+    run a36_kernel_fail
+    while true; do sleep 1; done
 fi

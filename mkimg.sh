@@ -71,7 +71,8 @@ need_cp() { # need_cp <from> <to>
 }
 
 echo "Copying over kernel files"
-need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/Image" BOOT/
+KERNEL_IMAGE_SRC="$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/Image"
+[ -f "$KERNEL_IMAGE_SRC" ] || die "missing raw kernel build artifact"
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel0.dtb" BOOT/Panels/Panel0/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel1.dtb" BOOT/Panels/Panel1/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel2.dtb" BOOT/Panels/Panel2/rk3326-r36s-android.dtb
@@ -383,6 +384,11 @@ python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/pack-pictures.py" "$BOOT_TMP"
 # Convenience bank has no production consumer; all 54 kernel DTBs remain in the
 # downloadable kernel bundle and all selectable profile/root copies remain here.
 rm -rf "$BOOT_TMP/DTBs"
+# Keep the validated kernel artifact raw. Only the final private BOOT copy gets
+# the deterministic gzip+metadata pair; never ship a redundant raw Image.
+python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/kernel-pack.py" \
+    --loader "$SOURCE_TOP/packages/apps/Updater/image-updater/internal/ota/kernel-loader.cmd" \
+    "$KERNEL_IMAGE_SRC" "$BOOT_TMP" || die "checked compressed-kernel packaging failed"
 
 # andr36oid-build-v2.txt on BOOT: what the flasher and the system updater need to know
 # about the image, so neither has to read system or vendor (EROFS) for it. UTF-8,
@@ -464,7 +470,7 @@ cd - >/dev/null
 want=$(cd "$BOOT_TMP" && find . -type f | wc -l)
 have=$(mdir -/ -b -i "$BOOT_IMG" ::/ | grep -vc '/$' || true)
 [ "$want" = "$have" ] || die "BOOT has $have files, expected $want"
-for f in Image ramdisk.uimg ramdisk-stock.uimg boot.ini boot.ini-android rk3326-r36s-android.dtb \
+for f in Image.gz Image.gz.meta ramdisk.uimg ramdisk-stock.uimg boot.ini boot.ini-android rk3326-r36s-android.dtb \
     ramdisk-recovery.uimg andr36oid-build-v2.txt; do
     [ -f "$BOOT_TMP/$f" ] || die "$f is missing from the BOOT files"
     mtype -i "$BOOT_IMG" "::/$f" | cmp -s - "$BOOT_TMP/$f" || die "$f on BOOT differs from the build's"

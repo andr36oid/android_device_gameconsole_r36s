@@ -31,6 +31,8 @@ PICTURE_FORMAT=${ANDR36OID_PICTURE_FORMAT:-raw}
 case $PICTURE_FORMAT in raw | rle8) ;; *) echo "ANDR36OID_PICTURE_FORMAT must be raw or rle8"; exit 1 ;; esac
 RAMDISK_COMPRESSION=${ANDR36OID_RAMDISK_COMPRESSION:-existing}
 case $RAMDISK_COMPRESSION in existing | gzip9) ;; *) echo "ANDR36OID_RAMDISK_COMPRESSION must be existing or gzip9"; exit 1 ;; esac
+USERDATA_COMPRESSION=${ANDR36OID_USERDATA_COMPRESSION:-off}
+case $USERDATA_COMPRESSION in off | lz4) ;; *) echo "ANDR36OID_USERDATA_COMPRESSION must be off or lz4"; exit 1 ;; esac
 TMPDIR=$(mktemp -d)
 # A build that stops (error, Ctrl-C, kill) leaves no half-made 3 GB image behind.
 # Only the one this run made, and never once it is finished. Full path: the
@@ -96,6 +98,19 @@ to_erofs() { # to_erofs <raw-ext4-in> <erofs-out> <label>
 echo "Copying over kernel files"
 KERNEL_IMAGE_SRC="$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/Image"
 [ -f "$KERNEL_IMAGE_SRC" ] || die "missing raw kernel build artifact"
+F2FS_COMPRESSION=none
+if [ -n "${ANDR36OID_KERNEL_SET:-}" ]; then
+    python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/check-userdata-compression.py" \
+        "$ANDR36OID_KERNEL_SET" --selected-image "$KERNEL_IMAGE_SRC" || die "kernel-set compression capability check failed"
+    F2FS_COMPRESSION=lz4
+fi
+BUILT_USERDATA_COMPRESSION=$(sed -n 's/^ro.andr36oid.userdata_compression=//p' "$OUTDIR/system/build.prop")
+if [ "$USERDATA_COMPRESSION" = lz4 ]; then
+    [ "$F2FS_COMPRESSION" = lz4 ] || die "compressed userdata requires ANDR36OID_KERNEL_SET for EVERY image-set kernel"
+    [ "$BUILT_USERDATA_COMPRESSION" = lz4 ] || die "rebuild userspace with ANDR36OID_USERDATA_COMPRESSION=lz4"
+else
+    [ -z "$BUILT_USERDATA_COMPRESSION" ] || die "userspace requests compressed userdata but the packing switch is off"
+fi
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel0.dtb" BOOT/Panels/Panel0/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel1.dtb" BOOT/Panels/Panel1/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel2.dtb" BOOT/Panels/Panel2/rk3326-r36s-android.dtb
@@ -442,7 +457,13 @@ build_info() {
         grep -m1 "^$2=" "$f" || die "$2 is missing from $f"
     }
     echo "format=2"
-    echo "min_installer_format=2"
+    if [ "$F2FS_COMPRESSION" = lz4 ]; then
+        echo "min_installer_format=3"
+        echo "f2fs_compression=lz4"
+        echo "userdata_compression=$USERDATA_COMPRESSION"
+    else
+        echo "min_installer_format=2"
+    fi
     echo "layout=prepared-1"
     echo "subsystem=release-1"
     echo "profiles=pictures-1"

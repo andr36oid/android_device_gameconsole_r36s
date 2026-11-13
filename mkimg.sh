@@ -29,6 +29,13 @@ VENDOR_FS=${ANDR36OID_VENDOR_FS:-ext4}
 case $VENDOR_FS in erofs | ext4) ;; *) echo "ANDR36OID_VENDOR_FS must be erofs or ext4"; exit 1 ;; esac
 PICTURE_FORMAT=${ANDR36OID_PICTURE_FORMAT:-raw}
 case $PICTURE_FORMAT in raw | rle8) ;; *) echo "ANDR36OID_PICTURE_FORMAT must be raw or rle8"; exit 1 ;; esac
+# The U-Boot we ship (2017.09, show_bmp) only draws 24-bit pictures: an 8-bit one, RLE8 or
+# not, leaves the splash and the charging screen black. Seen on an R36 Ultra with a build
+# made this way. rle8 stays refused until a bootloader that draws it is shipped and tested.
+if [ "$PICTURE_FORMAT" = rle8 ] && [ "${ANDR36OID_PICTURE_RLE8_BOOTLOADER_TESTED:-0}" != 1 ]; then
+    echo "ANDR36OID_PICTURE_FORMAT=rle8: the shipped U-Boot shows these pictures as a black screen; use raw"
+    exit 1
+fi
 # The picture compressor needs Pillow, which the Android build's own Python
 # does not carry. Find an interpreter that has it before any long step runs.
 PICTURE_PYTHON=

@@ -279,6 +279,13 @@ then
         setenv emmc_args "dw_mmc_rockchip.builtin_emmc=1"
     fi
     setenv bootargs "${bootrootfs} ${android} ${android2} ${bootdevs} ${console} ${emmc_args} ${bootlog_args} ${safe_args}"
+# A36_KERNEL_TRIAL_PROMOTION_GUARD
+if test -e mmc ${bootpart} trial/promoting; then
+    setenv a36_kernel_gz trial/good/Image.gz
+    setenv a36_kernel_meta trial/good/Image.gz.meta
+    setenv a36_kernel_raw trial/good/NO-RAW-FALLBACK
+    if load mmc ${bootpart} ${fdt_addr_r} trial/good/rk3326-r36s-android.dtb; then true; else run a36_kernel_fail; fi
+fi
     if run a36_load_kernel; then
         booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
     fi
@@ -303,6 +310,106 @@ else
     fi
     # emmc_args after the tweaks: kernel-tweaks.txt can't switch an eMMC install's eMMC off
     setenv bootargs "${bootrootfs} ${android} ${android2} ${bootdevs} ${console} ${kt_args} ${emmc_args} ${bootlog_args} ${safe_args}"
+# A36_KERNEL_TRIAL_PROMOTION_GUARD
+if test -e mmc ${bootpart} trial/promoting; then
+    setenv a36_kernel_gz trial/good/Image.gz
+    setenv a36_kernel_meta trial/good/Image.gz.meta
+    setenv a36_kernel_raw trial/good/NO-RAW-FALLBACK
+    if load mmc ${bootpart} ${fdt_addr_r} trial/good/rk3326-r36s-android.dtb; then true; else run a36_kernel_fail; fi
+fi
+    if test "${go_safe}" = "no"; then
+        if test ! -e mmc ${bootpart} trial/promoting; then
+# A36_KERNEL_TRIAL_V1 -- fixed session; no Android service or persistent property.
+# C7 normal fast path: no marker or implausible size means zero env exports/imports.
+if size mmc ${bootpart} kernel-trial.txt; then
+    if itest ${filesize} -ge 0x10 && itest ${filesize} -le 0x800; then
+# Scratch is above the loader's maximum raw Image and below ramdisk_addr_r.
+# Vendor env import has no name whitelist: save/restore the entire environment,
+# then import ONLY the three selected fields exported into a separate buffer.
+setenv a36_trial start
+env export -t 0x06a30000 a36_trial
+setenv a36_trial ""
+setenv a36_trial_args ""
+setenv a36_trial_limit 600
+if env export -b -s 0x8000 0x06a00000; then
+    mw.b 0x06a20000 0 0x800
+    if size mmc ${bootpart} kernel-trial.txt; then
+        if itest ${filesize} -ge 0x10 && itest ${filesize} -le 0x800; then
+            if load mmc ${bootpart} 0x06a10000 kernel-trial.txt 0x800; then
+                if cmp.b 0x06a10000 0x06a30000 0x10; then
+                    if env import -t 0x06a10000 ${filesize}; then
+                        if env export -t -s 0x800 0x06a20000 a36_trial a36_trial_args a36_trial_limit; then true; else mw.b 0x06a20000 0 0x800; fi
+                    fi
+                fi
+            fi
+        fi
+    fi
+    if env import -d -b 0x06a00000 0x8000; then true; else
+        echo "Kernel trial: environment restore failed; stopping"
+        while true; do sleep 1; done
+    fi
+    env import -t 0x06a20000 0x800
+fi
+setenv a36_trial_valid no
+if test "${a36_trial}" = "start"; then
+    setenv a36_trial_chk ""
+    if setexpr a36_trial_chk sub "[0123456789][0123456789]*" "A36DIGITS" "${a36_trial_limit}"; then
+        if test "${a36_trial_chk}" = "A36DIGITS"; then
+            if test "${a36_trial_limit}" -ge 60 && test "${a36_trial_limit}" -le 1800; then setenv a36_trial_valid yes; fi
+        fi
+    fi
+fi
+if test "${a36_trial_valid}" = "yes"; then
+    # Consume BEFORE any trial file is loaded or watchdog is started.
+    setenv a36_trial tried
+    if env export -t 0x06a30000 a36_trial; then
+        if fatwrite mmc ${bootpart} 0x06a30000 kernel-trial.txt ${filesize}; then
+            if load mmc ${bootpart} 0x06a10000 kernel-trial.txt 0x800; then
+                if itest ${filesize} -ge 0x10 && cmp.b 0x06a10000 0x06a30000 0x10; then
+                    # All disk IO, environment setup and checked decode/verify
+                    # happen BEFORE arming: neither U-Boot feeds this watchdog.
+                    setenv a36_kernel_fail 'echo "Kernel trial: load/check failed; resetting to good kernel"; reset; while true; do sleep 1; done'
+                    setenv a36_kernel_gz trial/Image.gz
+                    setenv a36_kernel_meta trial/Image.gz.meta
+                    setenv a36_kernel_raw trial/NO-RAW-FALLBACK
+                    if load mmc ${bootpart} ${fdt_addr_r} trial/rk3326-r36s-android.dtb; then
+                        setenv bootargs "${bootargs} ${a36_trial_args} a36_trial=1 a36_trial_limit=${a36_trial_limit}"
+                        if run a36_load_kernel
+                        then
+                            # ASTRA-WDT-MWL.md: exact register sequence, guarded as one AND-list.
+                            # All load/decode/checks are complete. Arm, reload, booti immediately.
+                            if mw.l 0xff2b0220 0x02c00000 1 &&
+                               mw.l 0xff2b0234 0x04000000 1 &&
+                               mw.l 0xff2b023c 0x00800000 1 &&
+                               mw.l 0xff2b032c 0x00200020 1 &&
+                               mw.l 0xff2b032c 0x00200000 1 &&
+                               setexpr.l a36_wdt_rst *0xff2b00c0 "|" 0x2 &&
+                               mw.l 0xff2b00c0 ${a36_wdt_rst} 1 &&
+                               mw.l 0xff1e0004 0x000000ff 1 &&
+                               mw.l 0xff1e0000 0x00000001 1 &&
+                               mw.l 0xff1e000c 0x00000076 1; then
+                                booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
+                            fi
+                        fi
+                    fi
+                    echo "Kernel trial: DTB/load/arm/boot failed; resetting to good kernel"
+                    reset
+                    # Last resort only if reset unexpectedly returns.
+                    while true; do sleep 1; done
+                fi
+            fi
+        fi
+    fi
+    # A consume/write/readback failure boots the untouched good pair (not armed).
+    setenv a36_kernel_gz Image.gz
+    setenv a36_kernel_meta Image.gz.meta
+    setenv a36_kernel_raw Image
+fi
+    fi
+fi
+# A36_KERNEL_TRIAL_V1_END
+        fi
+    fi
     if run a36_load_kernel; then
         booti ${kernel_addr_r} ${ramdisk_addr_r} ${fdt_addr_r}
     fi

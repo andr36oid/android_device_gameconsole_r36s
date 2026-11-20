@@ -12,8 +12,8 @@ Panels/Panel1|R36S|R36S - Panel 1|
 Panels/Panel2|R36S|R36S - Panel 2|
 Panels/Panel3|R36S|R36S - Panel 3|
 Panels/Panel4|R36S|R36S - Panel 4|
-Panels/Panel5|R36S|R36S - Panel 5|
-Panels/Panel6|R36S|R36S - Panel 6|
+Panels/Panel5|R36S|R36S - Panel 5 (genuine R36S board only)|
+Panels/Panel6|R36S|R36S - Panel 6 (genuine R36S board only)|
 Panels/R36S-Plus|R36S Plus|R36S Plus - 720 × 720|
 Devices/D-28S|D-28S|Diium D-28S|
 Devices/G350|G350|BatleXP G350|

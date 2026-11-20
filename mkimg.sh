@@ -140,6 +140,7 @@ need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-pane
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel4.dtb" BOOT/Panels/Panel4/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel5.dtb" BOOT/Panels/Panel5/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel6.dtb" BOOT/Panels/Panel6/rk3326-r36s-android.dtb
+# Keep the stock-like C12 Panel 6 loader until a genuine Panel 6 hardware test.
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-$DEVICE-panel4.dtb" BOOT/rk3326-r36s-android.dtb
 need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36splus-android.dtb" BOOT/Panels/R36S-Plus/rk3326-r36s-android.dtb
 # Experimental clone DTBs, one folder per board, see BOOT/Experimental/README.txt
@@ -152,7 +153,12 @@ grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     [ -n "$name" ] || continue
     if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
     if [ "$name" = okroll-mux ] && [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-okroll-mux.dtb" ]; then continue; fi
+    mkdir -p "BOOT/$folder"
     need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-$name.dtb" "BOOT/$folder/rk3326-r36s-android.dtb"
+    if [ "$name" = soysauce-v06-2604 ]; then
+        # New LCD rail: never borrow the older Soy loader's 3.3 V LDO8.
+        python3 experimental-dtbs/mk-soy-v06-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
+    fi
     if [ "$name" = grc802 ]; then
         python3 experimental-dtbs/mk-grc802-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
         sed 's|^setenv android2 "|setenv android2 "androidboot.lcd_density=304 |' BOOT/boot.ini-android > "BOOT/$folder/boot.ini-android"

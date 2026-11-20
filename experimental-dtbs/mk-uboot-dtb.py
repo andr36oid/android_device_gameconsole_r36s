@@ -194,4 +194,5 @@ def main():
     save(out, broot, rsv, boot_cpu)
 
 
-main()
+if __name__ == '__main__':
+    main()

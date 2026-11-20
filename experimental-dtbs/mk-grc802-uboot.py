@@ -7,6 +7,7 @@ if len(sys.argv) != 4:
 base, kernel, output = sys.argv[1:]
 # Reuse the existing FDT parser and panel transplant, including phandle remapping.
 api = runpy.run_path(str(Path(__file__).with_name('mk-uboot-dtb.py')))
+api['main']()  # Explicitly generate OUTPUT before the profile-specific edits.
 load, save, index, u32, Node = (api[n] for n in ('load','save','index','u32','Node'))
 kr, _, _ = load(kernel); br, reserve, cpu = load(output)
 kn, kp = index(kr); bn, bp = index(br)

@@ -219,8 +219,33 @@ for n in 2 3 4 5 8 9 10 11; do
     parted -s "$IMGNAME" set "$n" no_automount on
 done
 
+BOOTLOADER_FLAVOUR=${ANDR36OID_BOOTLOADER_FLAVOUR:-classic}
+case "$BOOTLOADER_FLAVOUR" in
+    classic)
+        BOOTLOADER_UBOOT="$SOURCE_TOP/device/gameconsole/common/bootloader/classic/uboot.img"
+        python3 - "$BOOTLOADER_UBOOT" \
+            "$SOURCE_TOP/device/gameconsole/common/bootloader/classic/manifest.json" \
+            bootloader/idbloader.img bootloader/trust.img <<'PY_CLASSIC' || die "classic bootloader check failed"
+import hashlib, json, sys
+from pathlib import Path
+uboot, record, idb, trust = map(Path, sys.argv[1:])
+manifest = json.loads(record.read_text())
+assert manifest['format'] == 1 and manifest['flavour'] == 'classic'
+assert uboot.stat().st_size == 4194304
+for path, expected in [(uboot, manifest['files']['uboot.img']),
+                       (idb, manifest['unchanged_vendor']['idbloader.img']),
+                       (trust, manifest['unchanged_vendor']['trust.img'])]:
+    assert path.stat().st_size == expected['bytes']
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == expected['sha256'], path
+PY_CLASSIC
+        ;;
+    vendor) BOOTLOADER_UBOOT=bootloader/uboot.img ;;
+    *) die "ANDR36OID_BOOTLOADER_FLAVOUR must be classic or vendor" ;;
+esac
+# The vendor first stage and trust are byte-identical to C11. Only U-Boot
+# proper changes, in its existing four-copy container.
+dd if="$BOOTLOADER_UBOOT" of="$IMGNAME" conv=fsync,notrunc bs=512 seek=16384
 dd if=bootloader/idbloader.img of="$IMGNAME" conv=fsync,notrunc bs=512 seek=64
-dd if=bootloader/uboot.img of="$IMGNAME" conv=fsync,notrunc bs=512 seek=16384
 dd if=bootloader/trust.img of="$IMGNAME" conv=fsync,notrunc bs=512 seek=24576
 
 echo "Partition table:"
@@ -479,6 +504,11 @@ build_info() {
         grep -m1 "^$2=" "$f" || die "$2 is missing from $f"
     }
     echo "format=2"
+    echo "bootloader_chain=${BOOTLOADER_FLAVOUR:-${ANDR36OID_BOOTLOADER_FLAVOUR:-classic}}"
+    if [ "${BOOTLOADER_FLAVOUR:-${ANDR36OID_BOOTLOADER_FLAVOUR:-classic}}" = classic ]; then
+        sum=$(sha256sum "$SOURCE_TOP/device/gameconsole/common/bootloader/classic/uboot.img")
+        echo "bootloader_uboot_sha256=${sum%% *}"
+    fi
     if [ "$F2FS_COMPRESSION" = lz4 ]; then
         echo "min_installer_format=3"
         echo "f2fs_compression=lz4"

@@ -64,3 +64,4 @@ Experimental/OkRoll-Mux|OkRoll clone|OkRoll clone - SARADC1 mux alternative - un
 Experimental/R36S-Panel2-Repair|R36S|R36S Panel2 native-mode repair - UNTESTED|experimental
 Experimental/Soy-V05-Panel2|Soy Sauce|Soy Sauce Y3506 V05 with 2-command panel (issue 12), untested|experimental
 Experimental/Soy-V06-2604|Soy Sauce|Soy Sauce Y3506 V06 - Batch 2604 - 1.8 V panel - select before first boot - untested|experimental
+Experimental/MagicX-XU10|MagicX XU10|MagicX XU10 - untested|experimental

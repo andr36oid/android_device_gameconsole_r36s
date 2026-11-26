@@ -153,11 +153,17 @@ grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     [ -n "$name" ] || continue
     if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
     if [ "$name" = okroll-mux ] && [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-okroll-mux.dtb" ]; then continue; fi
+    # The XU10 tree needs a kernel that knows its stick wiring; older kernel sets have none.
+    if [ "$name" = xu10 ] && [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-xu10.dtb" ]; then continue; fi
     mkdir -p "BOOT/$folder"
     need_cp "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-$name.dtb" "BOOT/$folder/rk3326-r36s-android.dtb"
     if [ "$name" = soysauce-v06-2604 ]; then
         # New LCD rail: never borrow the older Soy loader's 3.3 V LDO8.
         python3 experimental-dtbs/mk-soy-v06-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
+    fi
+    if [ "$name" = xu10 ]; then
+        # 3.0 V main rail and 2.8 V backlight rail: never the R36S loader voltages.
+        python3 experimental-dtbs/mk-xu10-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
     fi
     if [ "$name" = grc802 ]; then
         python3 experimental-dtbs/mk-grc802-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
@@ -300,6 +306,10 @@ fi
 if [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-okroll-mux.dtb" ]; then
     rm -rf "$BOOT_TMP/Experimental/OkRoll-Mux"
     sed -i '\|^Experimental/OkRoll-Mux|d' "$BOOT_TMP/andr36oid-profiles.txt"
+fi
+if [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-xu10.dtb" ]; then
+    rm -rf "$BOOT_TMP/Experimental/MagicX-XU10"
+    sed -i '\|^Experimental/MagicX-XU10|d' "$BOOT_TMP/andr36oid-profiles.txt"
 fi
 # Release images carry instructions only; local test hotfixes must not ship.
 rm -rf "$BOOT_TMP/hotfix"

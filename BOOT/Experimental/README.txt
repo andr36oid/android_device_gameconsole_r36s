@@ -120,11 +120,11 @@ from the eMMC first and only looks at the SD card if the eMMC has no
 working boot loader, so putting this SD card in may not do anything at all
 on them.
 
-R36-Ultra-X: R36 Ultra X / GRC802-MB V1.1, 1024 x 768. UNTESTED.
-Different board from R36 Ultra / GR36. Vendor RK915/SV6160 Wi-Fi is wired;
-Bluetooth is disabled. GPIO buttons and the direct-ADC sticks are separate input
-devices; axis direction, rocker functions, ADC volume sharing and app grouping
-need hardware verification. Select only for a GRC802 board.
+R36-Ultra-X: R36 Ultra X / GRC802-MB V1.1, 1024 x 768. Tested by a user,
+no longer experimental; the folder stays here so cards set up with it keep
+updating. Different board from R36 Ultra / GR36. Vendor RK915/SV6160 Wi-Fi
+works; Bluetooth is disabled; the stick lights are not supported yet.
+Select only for a GRC802 board.
 
 Soy-V05-Panel2: Soy Sauce Y3506 V05 with 2-command panel (issue 12), untested.
 Do not confuse this with V05-2601 (51 commands). This panel selection does

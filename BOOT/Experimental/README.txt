@@ -130,7 +130,9 @@ Soy-V05-Panel2: Soy Sauce Y3506 V05 with 2-command panel (issue 12), untested.
 Do not confuse this with V05-2601 (51 commands). This panel selection does
 not repair a missing /data partition or an interrupted first-boot resize.
 
-MagicX-XU10: MagicX XU10, 640 x 480. UNTESTED.
+MagicX-XU10: MagicX XU10, 640 x 480. Tested by a user, no longer
+experimental; the folder stays here so cards set up with it keep
+updating. Screen, all buttons, D-pad, both sticks and sound work.
 Not an R36S board: 3.0 V main rail, the screen needs an enable line, and
 the buttons, volume keys and sticks are wired differently. Do not use a
 Panels/ folder or EE-G80-Panel8 on it: those put 3.3 V on the 3.0 V rails

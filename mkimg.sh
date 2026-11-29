@@ -510,8 +510,47 @@ python3 "$SOURCE_TOP/device/gameconsole/r36s/tools/kernel-pack.py" \
 #   vendor_first_stage_mount=1     vendor's fstab.rk30board mounts by-name/vendor
 #                                  with first_stage_mount
 #   vendor_vintf=1                 vendor has etc/vintf/manifest.xml
+#   game_systems=Name[:flag...],...   the game systems this build runs, in offer
+#                                  order, from common/PortMaster/game-systems.txt
+#                                  (flags: primary, chosen, WxH; see that file)
 # Current readers prefer v2; the old filename is deliberately absent from new
 # factory images so released SD flashers reject the changed profile layout.
+# game_systems_line: the game_systems= line, every name checked against the
+# console's own lists, so the flasher never offers a system this build refuses
+game_systems_line() {
+    local list=$SOURCE_TOP/device/gameconsole/common/PortMaster/game-systems.txt
+    local broker=$SOURCE_TOP/device/gameconsole/common/PortMaster/broker/andr36oid-containers.sh
+    local release=$SOURCE_TOP/device/gameconsole/common/PortMaster/erofs-tools/andr36oid-release.h
+    local valid optin name flags flag lower entry out= primary=0 chosen
+    [ -f "$list" ] || die "no $list"
+    valid=$(sed -n 's/^container_valid_system() { case "$1" in \([a-z0-9|]*\)).*/|\1|/p' "$broker")
+    optin=$(sed -n 's/^    case "${2:-}" in \([a-z0-9|]*\)) return 0;; esac$/|\1|/p' "$broker")
+    [ -n "$valid" ] && [ -n "$optin" ] || die "cannot read the system lists in $broker"
+    while read -r name flags; do
+        case "$name" in ''|'#'*) continue ;; esac
+        lower=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
+        case "$valid" in *"|$lower|"*) ;; *) die "game-systems.txt: the console has no system $name" ;; esac
+        grep -q "strcasecmp(value,\"$lower\")" "$release" || die "game-systems.txt: andr36oid-release.h refuses $name"
+        entry=$name chosen=0
+        for flag in $flags; do
+            case "$flag" in
+                primary) primary=1 ;;
+                chosen) chosen=1 ;;
+                [1-9]*x[1-9]*) case "$flag" in *[!0-9x]*) die "game-systems.txt: bad screen $flag for $name" ;; esac ;;
+                *) die "game-systems.txt: unknown flag $flag for $name" ;;
+            esac
+            entry=$entry:$flag
+        done
+        case "$optin" in
+            *"|$lower|"*) [ "$chosen" = 1 ] || die "game-systems.txt: the console starts $name only once chosen; mark it chosen" ;;
+            *) [ "$chosen" = 0 ] || die "game-systems.txt: the console starts $name on its own; it is not chosen" ;;
+        esac
+        case ",$out," in *",$name,"*|*",$name:"*) die "game-systems.txt: $name twice" ;; esac
+        out=${out:+$out,}$entry
+    done < "$list"
+    [ -n "$out" ] && [ "$primary" = 1 ] || die "game-systems.txt lists no primary system"
+    echo "game_systems=$out"
+}
 build_info() {
     local f key
     prop() { # prop <file> <key>
@@ -563,9 +602,12 @@ build_info() {
     echo "vendor_first_stage_mount=1"
     grep -q "manifest" "$OUTDIR/vendor/etc/vintf/manifest.xml" || die "vendor has no vintf manifest"
     echo "vendor_vintf=1"
+    game_systems_line
 }
 rm -f "$BOOT_TMP/andr36oid-build.txt"
 build_info > "$BOOT_TMP/andr36oid-build-v2.txt"
+# The same file goes next to the packed image as <image>.build.txt, for the release
+BUILD_INFO_TEXT=$(cat "$BOOT_TMP/andr36oid-build-v2.txt")
 echo "andr36oid-build-v2.txt:"; sed 's/^/    /' "$BOOT_TMP/andr36oid-build-v2.txt"
 
 if ! command -v mcopy >/dev/null 2>&1; then
@@ -707,4 +749,5 @@ $PACK "$IMGNAME" > "$IMGNAME.$EXT.part" && mv "$IMGNAME.$EXT.part" "$IMGNAME.$EX
     { rm -f "$IMGNAME.$EXT.part"; die "$EXT could not pack $IMGNAME"; }
 [ "$EXT" = gz ] && stat -c %s "$IMGNAME" > "$IMGNAME.gz.size"
 sha256sum "$IMGNAME.$EXT" > "$IMGNAME.$EXT.sha256"
+printf '%s\n' "$BUILD_INFO_TEXT" > "$IMGNAME.$EXT.build.txt"
 echo "Packaged $IMGNAME.$EXT"

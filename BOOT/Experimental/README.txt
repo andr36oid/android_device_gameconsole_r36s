@@ -69,6 +69,10 @@ Genuine R36S wiring, only the screen differs:
                       picture with EE-G80-Panel8: try this one; tested on two
                       V12 clones: screen, buttons, speaker). Fully working,
                       not experimental any more: it only lives here.
+  EE-V12-Var1-Panel8-B  the same for V12 boards without a separate speaker
+                      amplifier (board "R36S-V12 2023-08-18" with a 74HC4052
+                      below the speaker): try it when EE-V12-Var1-Panel8 works
+                      but the speaker stays silent. Not tested on a console yet.
   EE-V12-Var2         R36S-V12 clone, variant 2 (screen powered by the
                       power chip; backlight on but no picture: EE-G80-Panel8)
   EE-V12-Var3-Panel3  R36S-V12 clone, variant 3 with panel 3

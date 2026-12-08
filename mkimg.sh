@@ -572,7 +572,7 @@ build_info() {
         echo "min_installer_format=2"
     fi
     echo "layout=prepared-1"
-    echo "subsystem=release-1"
+    echo "subsystem=release-2" # every system, on a partition called LINUX
     echo "profiles=pictures-1"
     local release kernel_line gpu_variant
     release=

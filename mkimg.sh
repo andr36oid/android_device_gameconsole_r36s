@@ -572,7 +572,9 @@ build_info() {
         echo "min_installer_format=2"
     fi
     echo "layout=prepared-1"
-    echo "subsystem=release-2" # every system, on a partition called LINUX
+    # Bridge, step 1: release-1 until consoles carry an updater that also takes release-2 (Updater boot.go);
+    # step 2 sets release-2 again (every system on a partition called LINUX, which the new flasher looks for).
+    echo "subsystem=release-1"
     echo "profiles=pictures-1"
     local release kernel_line gpu_variant
     release=

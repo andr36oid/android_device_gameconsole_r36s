@@ -572,9 +572,9 @@ build_info() {
         echo "min_installer_format=2"
     fi
     echo "layout=prepared-1"
-    # Bridge, step 1: release-1 until consoles carry an updater that also takes release-2 (Updater boot.go);
-    # step 2 sets release-2 again (every system on a partition called LINUX, which the new flasher looks for).
-    echo "subsystem=release-1"
+    # release-2: every game system on a partition called LINUX (the new flasher looks for it). Consoles take it
+    # by update once they carry the updater that accepts both tags (Updater 6528bfd, bridge build 2026-12-09).
+    echo "subsystem=release-2"
     echo "profiles=pictures-1"
     local release kernel_line gpu_variant
     release=

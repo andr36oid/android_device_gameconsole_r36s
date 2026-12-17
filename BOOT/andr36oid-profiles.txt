@@ -20,7 +20,7 @@ Devices/G350|G350|BatleXP G350|
 Devices/R46H|R46H|R46H|
 Devices/R45H|R45H|R45H (HL-R45H / HL-R36H ProMax) - untested|experimental
 Devices/R50S|R50S|R50S|
-Devices/EE-G80-Panel8|G80|G80C / G80CA / G80D / R36S V12 wired like the G80 - Panel 8|also=R36S V12 clone
+Devices/EE-G80-Panel8|G80|G80C / G80CA / G80D / R36S V12 wired like the G80 (also R36S V12 2023-08-18 Variant 2) - Panel 8|also=R36S V12 clone
 Experimental/EE-G80-Panel8|G80|G80C / G80CA / G80D - Panel 8 (older flashers)|hidden
 Experimental/R36S-V22|R36S|R36S V22|experimental
 Experimental/R36S-V21|R36S|R36S V21|experimental
@@ -37,7 +37,7 @@ Experimental/RX6H|RX6H|RX6H|experimental
 Experimental/EE-V12-Var1-Panel8|R36S V12 clone|R36S V12 clone - Variant 1, Panel 8|
 Experimental/EE-V12-Var1-Panel8-B|R36S V12 clone|R36S V12 clone - Variant 1, Panel 8, built-in speaker amplifier|experimental
 Experimental/EE-V12-Var1-Panel3|R36S V12 clone|R36S V12 clone - Variant 1, Panel 3|experimental
-Experimental/EE-V12-Var2|R36S V12 clone|R36S V12 clone - Variant 2|experimental
+Experimental/EE-V12-Var2|R36S V12 clone|R36S V12 clone - Variant 2 (V12 2023-08-18 Variant 2: try G80 - Panel 8 first)|experimental
 Experimental/EE-V12-Var3-Panel3|R36S V12 clone|R36S V12 clone - Variant 3, Panel 3|experimental
 Experimental/EE-V12-Var3-PanelA|R36S V12 clone|R36S V12 clone - Variant 3, Panel A|experimental
 Experimental/K36S|K36S|K36S (built-in Wi-Fi; one SD slot)|experimental

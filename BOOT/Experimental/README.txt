@@ -88,6 +88,7 @@ Genuine R36S wiring, only the screen differs:
 "EE" clones with a 720x720 screen:
   R36-Ultra           R36 Ultra / GR36 (RK915 Wi-Fi, RGB LED, rumble)
   R36-Max             R36 Max
+  R36T-Max            R36T Max (textured, one SD slot, RK915 Wi-Fi)
   S600                S600
   R39-Max             R39 Max, H50 Pro, T16 Max V2, ANS13
   T16-Max             T16 Max, first version
@@ -119,7 +120,7 @@ card slot.
 eMMC consoles
 -------------
 The R36 Ultra, R36 Max, R39 Max, S600, T16 Max, ANS13, H50 Pro, XF35H,
-XF40H and R36T keep their own system on built-in eMMC. The console starts
+XF40H, R36T and R36T Max keep their system on eMMC. The console starts
 from the eMMC first and only looks at the SD card if the eMMC has no
 working boot loader, so putting this SD card in may not do anything at all
 on them.

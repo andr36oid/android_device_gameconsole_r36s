@@ -25,6 +25,7 @@ r36t                    Experimental/R36T
 xf35h                   Experimental/XF35H
 r36ultra                Experimental/R36-Ultra               720x720
 r36max                  Experimental/R36-Max                 720x720
+r36tmax                 Experimental/R36T-Max                720x720
 s600                    Experimental/S600                    720x720
 r39max                  Experimental/R39-Max                 720x720
 t16max                  Experimental/T16-Max                 720x720

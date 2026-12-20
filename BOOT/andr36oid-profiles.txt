@@ -45,6 +45,7 @@ Experimental/R36T|R36T|R36T|experimental
 Experimental/XF35H|XF35H|XF35H|experimental
 Experimental/R36-Ultra|R36 Ultra|R36 Ultra / GR36 - 720 × 720|experimental
 Experimental/R36-Max|R36 Max|R36 Max - 720 × 720|experimental
+Experimental/R36T-Max|R36T Max|R36T Max (textured, one SD slot) - 720 × 720|experimental
 Experimental/S600|S600|S600|experimental
 Experimental/R39-Max|R39 Max|R39 Max / H50 Pro / T16 Max V2 / ANS13 - 720 × 720|experimental
 Experimental/T16-Max|T16 Max|T16 Max - First revision, 720 × 720|experimental

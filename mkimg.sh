@@ -261,7 +261,7 @@ PY_CLASSIC
     vendor) BOOTLOADER_UBOOT=bootloader/uboot.img ;;
     *) die "ANDR36OID_BOOTLOADER_FLAVOUR must be classic or vendor" ;;
 esac
-# The vendor first stage and trust are byte-identical to C11. Only U-Boot
+# The vendor first stage is byte-identical to C11; trust is its BL31 without OP-TEE. Only U-Boot
 # proper changes, in its existing four-copy container.
 dd if="$BOOTLOADER_UBOOT" of="$IMGNAME" conv=fsync,notrunc bs=512 seek=16384
 dd if=bootloader/idbloader.img of="$IMGNAME" conv=fsync,notrunc bs=512 seek=64

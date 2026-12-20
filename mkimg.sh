@@ -151,10 +151,13 @@ HAVE_GRC802=no
 [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-grc802.dtb" ] || HAVE_GRC802=yes
 HAVE_R36TMAX=no
 [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-r36tmax.dtb" ] || HAVE_R36TMAX=yes
+HAVE_RGB10MAX2=no
+[ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-rgb10max2.dtb" ] || HAVE_RGB10MAX2=yes
 grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     [ -n "$name" ] || continue
     if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
     if [ "$name" = r36tmax ] && [ "$HAVE_R36TMAX" != yes ]; then continue; fi
+    if [ "$name" = rgb10max2 ] && [ "$HAVE_RGB10MAX2" != yes ]; then continue; fi
     if [ "$name" = okroll-mux ] && [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-okroll-mux.dtb" ]; then continue; fi
     # The XU10 tree needs a kernel that knows its stick wiring; older kernel sets have none.
     if [ "$name" = xu10 ] && [ ! -f "$OUTDIR/obj/KERNEL_OBJ/arch/arm64/boot/dts/rockchip/rk3326-r36s-clone-xu10.dtb" ]; then continue; fi
@@ -171,6 +174,10 @@ grep -v '^#' experimental-dtbs/list.txt | while read -r name folder _; do
     if [ "$name" = xu10 ]; then
         # 3.0 V main rail and 2.8 V backlight rail: never the R36S loader voltages.
         python3 experimental-dtbs/mk-xu10-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
+    fi
+    if [ "$name" = rgb10max2 ]; then
+        python3 experimental-dtbs/mk-rgb10max2-uboot.py BOOT/Devices/R50S/rg351p-uboot.dtb \
+            "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
     fi
     if [ "$name" = grc802 ]; then
         python3 experimental-dtbs/mk-grc802-uboot.py BOOT/uboot-dtb "BOOT/$folder/rk3326-r36s-android.dtb" "BOOT/$folder/rg351mp-kernel.dtb"
@@ -305,6 +312,13 @@ $MKFS_FAT -F 32 -n BOOT "$BOOT_IMG"
 BOOT_TMP="$TMPDIR/BOOT_COPY"
 mkdir -p "$BOOT_TMP"
 cp -a BOOT/* "$BOOT_TMP"/ || die "could not copy BOOT/ to $BOOT_TMP"
+if [ "$HAVE_RGB10MAX2" != yes ]; then
+    # A previous build in the same tree may have populated the folder.
+    if [ -d "$BOOT_TMP/Experimental/RGB10-Max-2" ]; then
+        mv "$BOOT_TMP/Experimental/RGB10-Max-2" "$TMPDIR/unused-rgb10max2"
+    fi
+    sed -i '\@^Experimental/RGB10-Max-2|@d' "$BOOT_TMP/andr36oid-profiles.txt"
+fi
 if [ "$HAVE_R36TMAX" != yes ]; then
     # A previous build in the same tree may have populated the folder.
     if [ -d "$BOOT_TMP/Experimental/R36T-Max" ]; then
@@ -355,6 +369,11 @@ device_profile R46H rk3326-r46h-android.dtb "androidboot.lcd_density=304"
 device_profile R45H rk3326-r45h-android.dtb "androidboot.lcd_density=304"
 # R50S: the 480x854 panel is mounted sideways
 device_profile R50S rk3326-r50s-android.dtb "androidboot.sf_orientation=ORIENTATION_270 fbcon=rotate:3"
+if [ "$HAVE_RGB10MAX2" = yes ]; then
+    # Same sideways 480x854 panel, including SurfaceFlinger and fbcon.
+    cp "$BOOT_TMP/Devices/R50S/boot.ini" "$BOOT_TMP/Devices/R50S/boot.ini-android" \
+        "$BOOT_TMP/Experimental/RGB10-Max-2/"
+fi
 # Diium D-28S: an EE clone whose 480x640 panel is mounted sideways
 device_profile D-28S rk3326-r36s-clone-d28s.dtb "androidboot.sf_orientation=ORIENTATION_270 fbcon=rotate:3"
 # BatleXP G350: the R36S board with another 640x480 panel, nothing to change for Android
@@ -421,9 +440,11 @@ done
 grep -v '^#' experimental-dtbs/list.txt | while read -r name folder size; do
     if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
     if [ "$name" = r36tmax ] && [ "$HAVE_R36TMAX" != yes ]; then continue; fi
+    if [ "$name" = rgb10max2 ] && [ "$HAVE_RGB10MAX2" != yes ]; then continue; fi
     case "$size" in
     720x720) cp "$BOOT_TMP/Panels/R36S-Plus/logo.bmp" "$BOOT_TMP/Panels/R36S-Plus/logo_kernel.bmp" "$BOOT_TMP/$folder/" ;;
     1024x768) cp "$BOOT_TMP/Devices/R46H/logo.bmp" "$BOOT_TMP/Devices/R46H/logo_kernel.bmp" "$BOOT_TMP/$folder/" ;;
+    854x480) cp "$BOOT_TMP/Devices/R50S/logo.bmp" "$BOOT_TMP/Devices/R50S/logo_kernel.bmp" "$BOOT_TMP/$folder/" ;;
     esac
 done
 # The flasher names the profiles from andr36oid-profiles.txt: every folder needs its line
@@ -449,9 +470,11 @@ if python3 -c 'import PIL' 2>/dev/null; then
     grep -v '^#' experimental-dtbs/list.txt | while read -r name folder size; do
         if [ "$name" = grc802 ] && [ "$HAVE_GRC802" != yes ]; then continue; fi
         if [ "$name" = r36tmax ] && [ "$HAVE_R36TMAX" != yes ]; then continue; fi
+        if [ "$name" = rgb10max2 ] && [ "$HAVE_RGB10MAX2" != yes ]; then continue; fi
         case "$size" in
         720x720) cp "$BOOT_TMP"/Panels/R36S-Plus/battery_*.bmp "$BOOT_TMP/$folder/" ;;
         1024x768) cp "$BOOT_TMP"/Devices/R46H/battery_*.bmp "$BOOT_TMP/$folder/" ;;
+        854x480) cp "$BOOT_TMP"/Devices/R50S/battery_*.bmp "$BOOT_TMP/$folder/" ;;
         esac
     done
 fi

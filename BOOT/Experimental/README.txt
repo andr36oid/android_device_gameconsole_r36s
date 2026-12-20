@@ -46,6 +46,14 @@ Pictures/<set> BMPs. The accompanying SD flasher performs both copies.
 
 Which folder
 ------------
+Powkiddy, 854x480 landscape (untested):
+  RGB10-Max-2         RGB10 Max 2 only, one card, internal USB Wi-Fi
+                      Copy both boot.ini files too. Back up the originals
+                      before switching profiles.
+                      Use the power port for charging. The USB host runs
+                      the internal hub. USB device mode is unavailable.
+                      Charging after a battery start needs hardware testing.
+
 Genuine R36S wiring, only the screen differs:
   R36S-V22            R36S V22 board with its own panel
   R36S-V21            R36S V21 board

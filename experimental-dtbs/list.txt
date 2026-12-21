@@ -40,6 +40,7 @@ soysauce-v05-2601       Experimental/Soy-V05-2601
 panel4-type1            Experimental/R36S-Panel4-Type1
 kirbx                   Experimental/KirbX-Clone
 grc802                  Experimental/R36-Ultra-X             1024x768
+r36max2                 Experimental/R36-Max-2               1024x768
 rgb10max2               Experimental/RGB10-Max-2             854x480
 okroll                  Devices/OkRoll-Clone
 soysauce-v05-2551       Experimental/Soy-V05-2551
